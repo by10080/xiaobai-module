@@ -2,7 +2,6 @@ package com.xiaobai.quiz;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.os.Build;
 import android.os.Bundle;
@@ -30,7 +29,7 @@ import java.util.Locale;
  *   - 两个页面：总览页（pageOverview）/ 配置页（pageConfig），底部胶囊导航切换显隐
  *   - 配置页分组：主线路（apiUrl / apiKey / model）、备用线路、DeepSeek Key、系统提示词、
  *                 目标包名、连续间隔 ms、超时秒、responsePath、三个开关（autoNext / 悬浮岛 / 截图视觉）
- *   - 按钮：保存 / 测试连接 / 查看历史
+ *   - 按钮：保存 / 测试连接
  *   - 保存 = 写 SharedPreferences → 生成随机 token 并镜像进系统设置 → 整份配置 Base64 写进 Settings.Global
  *   - 测试连接 = 对「已填满」的线路各发一次连通性测试，成功就把该线路的字段指纹写进 signature
  *             （AutoAnswer 端只认「填满 + 指纹一致」的线路，避免 key 写错还一直拿它试）
@@ -40,7 +39,7 @@ public class MainActivity extends Activity {
 
     private static final String TEST_PROMPT = "这是一次连通性测试，请只回复：OK";
     /** 与 app/build.gradle 的 versionName / AndroidManifest 的 versionName 保持一致（手工打包无 BuildConfig）。 */
-    public static final String VERSION_NAME = "1.9";
+    public static final String VERSION_NAME = "1.10";
     /** 适配对象：学习通。 */
     private static final String TARGET_PKG = "com.chaoxing.mobile";
     /** Root 检测是同步 su，节流 10 秒，避免每次 onResume 都起子进程。 */
@@ -66,7 +65,6 @@ public class MainActivity extends Activity {
     private TextView tvTestResult;
     private Button btnSave;
     private Button btnTest;
-    private Button btnHistory;
 
     // ---------- 总览页控件 ----------
     private TextView tvDevice;
@@ -85,27 +83,13 @@ public class MainActivity extends Activity {
     private ScrollView scroll;
     private LinearLayout pageOverview;
     private LinearLayout pageConfig;
-    private LinearLayout pageBank;
-    private LinearLayout pageLog;
     private LinearLayout navBar;
     private LinearLayout tabOverview;
     private LinearLayout tabConfig;
-    private LinearLayout tabBank;
-    private LinearLayout tabLog;
     private ImageView icNavOverview;
     private ImageView icNavConfig;
-    private ImageView icNavBank;
-    private ImageView icNavLog;
     private TextView tvNavOverview;
     private TextView tvNavConfig;
-    private TextView tvNavBank;
-    private TextView tvNavLog;
-
-    /** 题库页的全部交互（列表 / 导入 / 新建 / 导出 / 清空）。 */
-    private BankUi bankUi;
-
-    /** 日志页（答题日志列表：时间 / 题型 / 题干 / 答案 / 来源 + 清空日志）。 */
-    private LogUi logUi;
 
     private long lastRootCheckMs;
     /** fillForm 里 setChecked 会触发 cbIsland 的监听器，置位期间不当作「用户切换」。 */
@@ -122,39 +106,12 @@ public class MainActivity extends Activity {
         fillForm(Config.load(this));
         selectTab(0);
         refreshStatus();
-        bankUi = new BankUi(this);
-        bankUi.attach();
-        logUi = new LogUi(this);
-        logUi.attach();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         refreshStatus();
-        if (bankUi != null) {
-            bankUi.refresh();
-        }
-        // 回前台时刷新日志页（在学习通里答完题切回来就能看到新记录）
-        if (logUi != null && pageLog != null && pageLog.getVisibility() == View.VISIBLE) {
-            logUi.refresh();
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (bankUi != null) {
-            bankUi.onActivityResult(requestCode, resultCode, data);
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (bankUi != null) {
-            bankUi.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        }
     }
 
     // ---------- 绑定 ----------
@@ -172,21 +129,13 @@ public class MainActivity extends Activity {
         scroll = (ScrollView) findViewById(R.id.scroll);
         pageOverview = (LinearLayout) findViewById(R.id.pageOverview);
         pageConfig = (LinearLayout) findViewById(R.id.pageConfig);
-        pageBank = (LinearLayout) findViewById(R.id.pageBank);
-        pageLog = (LinearLayout) findViewById(R.id.pageLog);
         navBar = (LinearLayout) findViewById(R.id.navBar);
         tabOverview = (LinearLayout) findViewById(R.id.tabOverview);
         tabConfig = (LinearLayout) findViewById(R.id.tabConfig);
-        tabBank = (LinearLayout) findViewById(R.id.tabBank);
-        tabLog = (LinearLayout) findViewById(R.id.tabLog);
         icNavOverview = (ImageView) findViewById(R.id.icNavOverview);
         icNavConfig = (ImageView) findViewById(R.id.icNavConfig);
-        icNavBank = (ImageView) findViewById(R.id.icNavBank);
-        icNavLog = (ImageView) findViewById(R.id.icNavLog);
         tvNavOverview = (TextView) findViewById(R.id.tvNavOverview);
         tvNavConfig = (TextView) findViewById(R.id.tvNavConfig);
-        tvNavBank = (TextView) findViewById(R.id.tvNavBank);
-        tvNavLog = (TextView) findViewById(R.id.tvNavLog);
 
         tvDevice = (TextView) findViewById(R.id.tvDevice);
         tvActivationTitle = (TextView) findViewById(R.id.tvActivationTitle);
@@ -219,7 +168,6 @@ public class MainActivity extends Activity {
         tvStatus = (TextView) findViewById(R.id.tvStatus);
         btnSave = (Button) findViewById(R.id.btnSave);
         btnTest = (Button) findViewById(R.id.btnTest);
-        btnHistory = (Button) findViewById(R.id.btnHistory);
     }
 
     private void wireListeners() {
@@ -231,16 +179,6 @@ public class MainActivity extends Activity {
         tabConfig.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 selectTab(1);
-            }
-        });
-        tabBank.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                selectTab(2);
-            }
-        });
-        tabLog.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                selectTab(3);
             }
         });
         btnHelp.setOnClickListener(new View.OnClickListener() {
@@ -272,35 +210,18 @@ public class MainActivity extends Activity {
                 onIslandToggled(isChecked);
             }
         });
-        btnHistory.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                startActivity(new Intent(MainActivity.this, HistoryActivity.class));
-            }
-        });
     }
 
     // ---------- 页面切换 ----------
 
-    /** 底部导航：0 总览 / 1 配置 / 2 题库 / 3 日志（答题日志列表）。 */
+    /** 底部导航：0 总览 / 1 配置。 */
     private void selectTab(int index) {
         boolean overview = index == 0;
         boolean config = index == 1;
-        boolean bank = index == 2;
-        boolean log = index == 3;
         pageOverview.setVisibility(overview ? View.VISIBLE : View.GONE);
         pageConfig.setVisibility(config ? View.VISIBLE : View.GONE);
-        pageBank.setVisibility(bank ? View.VISIBLE : View.GONE);
-        pageLog.setVisibility(log ? View.VISIBLE : View.GONE);
         styleTab(tabOverview, icNavOverview, tvNavOverview, overview);
         styleTab(tabConfig, icNavConfig, tvNavConfig, config);
-        styleTab(tabBank, icNavBank, tvNavBank, bank);
-        styleTab(tabLog, icNavLog, tvNavLog, log);
-        if (bank && bankUi != null) {
-            bankUi.refresh();
-        }
-        if (log && logUi != null) {
-            logUi.refresh();
-        }
         scroll.post(new Runnable() {
             public void run() {
                 scroll.scrollTo(0, 0);

@@ -42,52 +42,6 @@
     <string name="xb_tab_overview">总览</string>
     <string name="xb_tab_config">配置</string>
 
-    <!-- ===== 日志页（答题日志列表） ===== -->
-    <string name="xb_tab_log">日志</string>
-    <string name="xb_log_badge">答题日志</string>
-    <string name="xb_log_subtitle">每答一道题都会记下来：时间 / 题型 / 题干 / 答案 / 来源</string>
-    <string name="xb_log_summary_title">答题日志</string>
-    <string name="xb_log_summary_empty">共 0 条 · 最近更新 --</string>
-    <string name="xb_log_summary_fmt">共 %1$d 条 · 最近更新 %2$s</string>
-    <string name="xb_log_btn_clear">清空日志</string>
-    <string name="xb_log_empty_title">还没有答题日志</string>
-    <string name="xb_log_empty_body">在学习通里按音量键答题后，这里会记下答过的题和答案：\n· 时间（12-31 09:52）+ 题型标签（单选 / 多选 / 判断 / 填空 / 简答）\n· 题干（长题默认收 3 行，点一下展开全文）\n· 答案（高亮显示：答案：A 或 答案：填空文本）\n· 来源小字（AI 线路 / 本地题库命中 · 库名 · 级别 / 在线题库命中）\n记录来自目标进程作答成功后发回的 ACTION_ANSWER_RECORD 广播，落在 filesDir/answer_history.log，最多保留 300 条。</string>
-    <string name="xb_log_card_expand">点击展开全文</string>
-    <string name="xb_log_card_collapse">点击收起</string>
-    <string name="xb_log_answer_prefix">答案：</string>
-    <string name="xb_log_clear_title">清空答题日志？</string>
-    <string name="xb_log_clear_body">会删掉 answer_history.log 里的全部记录（共 %1$d 条），题库里的「自动收藏」不受影响，清空后不能恢复。</string>
-    <string name="xb_log_clear_ok">清空</string>
-    <string name="xb_log_clear_cancel">取消</string>
-    <string name="xb_log_cleared">已清空答题日志</string>
-
-
-    <!-- ===== 题库页 ===== -->
-    <string name="xb_tab_bank">题库</string>
-    <string name="xb_bank_badge">多来源</string>
-    <string name="xb_bank_subtitle">本地题库 → 在线题库源 → AI 模型作答，每一类都能单独勾选</string>
-    <string name="xb_bank_summary_title">题库总览</string>
-    <string name="xb_bank_summary_empty">还没有本地题库，先点下面的「导入文件」或「新建一条」（在线题库源用「＋ 新增在线题库」）</string>
-    <string name="xb_bank_empty_title">还没有本地题库</string>
-    <string name="xb_bank_empty_body">· 点「导入文件」选 json / csv / tsv / txt / xlsx / docx，可多选\n· 点「新建一条」手写一道题，随时补充\n· 或者把文件丢进 /sdcard/XiaobaiQuiz/bank/ 再点「扫描目录导入」\n· 导入后每个库都有独立的启用开关，只有勾选的库会参与匹配\n· 没有题库文件？没关系 —— 答题时会自动把答过的题存进『自动收藏』；也可以点『从答题历史生成题库』。</string>
-    <string name="xb_bank_actions_title">题库操作</string>
-    <string name="xb_bank_btn_import">导入文件</string>
-    <string name="xb_bank_btn_new">新建一条</string>
-    <string name="xb_bank_btn_dir">扫描目录导入</string>
-    <string name="xb_bank_btn_export">导出全部 JSON</string>
-    <string name="xb_bank_btn_clear">清空全部</string>
-    <string name="xb_bank_btn_ocs">＋ 新增在线题库</string>
-    <string name="xb_bank_btn_history">从答题历史生成题库</string>
-    <string name="xb_bank_autosave_switch">答题自动入库（答过的题存进『自动收藏』）</string>
-    <string name="xb_local_ocs_title">本地题库服务</string>
-    <string name="xb_local_ocs_switch">开启</string>
-    <string name="xb_local_ocs_copy">复制地址</string>
-    <string name="xb_local_ocs_hint">开启后无需联网，本机 127.0.0.1:32511 提供 /query 接口</string>
-    <string name="xb_local_ocs_on">运行中</string>
-    <string name="xb_local_ocs_off">已停止</string>
-    <string name="xb_bank_help_title">格式与匹配规则</string>
-    <string name="xb_bank_help_formats">支持的格式：\n· .json  [{\"stem\":\"题干\",\"options\":[\"A. xx\",\"B. yy\"],\"answer\":\"A\",\"type\":\"single\"}] 或 {\"items\":[…]}· .csv / .tsv  表头含 题干 / 选项A..H / 答案 / 题型（列名容错）· .txt  每行 题干|答案，或 题干|A.xx B.yy|A（| 与 Tab 都认）· .xlsx  自写解析（sharedStrings + sheet1），只认简单表格· .docx  取 word/document.xml 的段落文本，按 txt 多行块解析\n· 单文件上限 32MB，全部题库累计上限 64MB；导入时按题干去重</string>
-    <string name="xb_bank_help_match">没有题库文件？没关系 —— 答题时会自动把答过的题存进『自动收藏』（每次作答成功即追加，按题干归一化去重）；也可以点『从答题历史生成题库』把 answer_history.log 里的记录合并成『答题历史』库。\n\n答题时的查询顺序（前面的命中就不再往下走）：\n① 本地题库（exact → contains → options → bigram 四级匹配）\n② 在线题库源（OCS，按列表里 ↑↓ 排好的顺序逐条 HTTP 查，单条超时 5s，失败 / 未命中就下一条）\n③ AI 模型作答（只有勾选了它才会请求模型）\n题库存取里的每一种来源都有同一个勾选框：勾上才参与，一个都不勾就没有答题来源（题目直接跳过，不点不填）。\n取消勾选「AI 模型作答」后，本地 / 在线都没命中时不会发出任何模型请求，只跳过该题。</string>
 
     <!-- ===== 配置页 ===== -->
     <string name="xb_card_primary">主线路（OpenAI 兼容）</string>
@@ -127,7 +81,6 @@
 
     <string name="xb_btn_save">保存</string>
     <string name="xb_btn_test">测试连接</string>
-    <string name="xb_btn_history">查看历史</string>
 
     <!-- ===== 弹窗 ===== -->
     <string name="xb_dialog_help_title">使用说明</string>

@@ -142,16 +142,38 @@ def main():
         "app/src/main/java/com/xiaobai/quiz/DynamicIsland.java",
         "app/src/main/java/com/xiaobai/quiz/ScreenshotSkipHook.java",
         "app/src/main/java/com/xiaobai/quiz/MainActivity.java",
-        "app/src/main/java/com/xiaobai/quiz/HistoryActivity.java",
-        "app/src/main/java/com/xiaobai/quiz/AnswerHistoryStore.java",
-        "app/src/main/java/com/xiaobai/quiz/AnswerLog.java",
+        "app/src/main/java/com/xiaobai/quiz/AnswerParser.java",
+        "app/src/main/java/com/xiaobai/quiz/JsScripts.java",
         "app/src/main/java/com/xiaobai/quiz/JsonPath.java",
+        "app/src/main/java/com/xiaobai/quiz/NativeExtractor.java",
+        "app/src/main/java/com/xiaobai/quiz/Question.java",
+        "app/src/main/java/com/xiaobai/quiz/ScreenCapture.java",
+        "app/src/main/java/com/xiaobai/quiz/AppLog.java",
+        "app/src/main/java/com/xiaobai/quiz/HookLog.java",
     ]
     missing = [p for p in must_have if not os.path.isfile(os.path.join(root, p))]
     if missing:
         fail("目录结构", "缺少: " + ", ".join(missing))
     else:
         ok("目录结构", "%d 个必备文件齐全" % len(must_have))
+
+    # ---------- 1.1 已移除的功能不该回来（题库 / 日志 tab） ----------
+    removed_files = [
+        "app/src/main/res/layout/view_bank.xml",
+        "app/src/main/res/layout/view_log.xml",
+        "app/src/main/res/drawable/ic_book.xml",
+        "app/src/main/res/drawable/ic_list.xml",
+    ]
+    back = [p for p in removed_files if os.path.isfile(os.path.join(root, p))]
+    if back:
+        fail("已移除功能", "仍存在: " + ", ".join(back))
+    else:
+        ok("已移除功能", "题库 / 日志 相关资源已清空")
+    for dead in ("Bank", "LocalOcs", "OcsClient", "MiniJson", "LogUi",
+                 "AnswerLog", "AnswerHistoryStore", "HistoryActivity"):
+        hits = [f for f in os.listdir(java_dir) if f.endswith(".java") and dead in f]
+        if hits:
+            fail("已移除功能", "残留 class: " + ", ".join(hits))
 
     # ---------- 2~5. 逐个 java ----------
     java_files = sorted(f for f in os.listdir(java_dir) if f.endswith(".java"))

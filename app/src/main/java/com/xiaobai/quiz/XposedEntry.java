@@ -10,7 +10,6 @@ import android.view.KeyEvent;
 
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Set;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
@@ -53,8 +52,8 @@ public class XposedEntry implements IXposedHookLoadPackage {
             return;
         }
         ScreenshotSkipHook.install(lpparam);
-        // 本地题库服务（http://127.0.0.1:32511）需要在目标进程里放行 loopback 明文 HTTP
-        hookCleartextLoopback();
+        // 模型接口可以填 http 地址：目标进程（学习通）targetSdk ≥ 28 时默认拒绝明文 HTTP，这里放行
+        hookCleartext();
         if (installed) {
             return;
         }
@@ -127,11 +126,11 @@ public class XposedEntry implements IXposedHookLoadPackage {
     private static boolean cleartextHooked;
 
     /**
-     * 只对 loopback 放行明文 HTTP：学习通 targetSdk ≥ 28 时 NetworkSecurityPolicy 默认拒绝 cleartext，
-     * 本地题库服务跑在 127.0.0.1 上，所以把 isCleartextTrafficPermitted(host) 对 127.0.0.1 / localhost / ::1
-     * 直接置 true，其它域名行为不变。装不上也不影响其它 hook。
+     * 放行明文 HTTP：学习通 targetSdk ≥ 28 时 NetworkSecurityPolicy 默认拒绝 cleartext，
+     * 而 panel 里可以把模型接口填成 http:// 开头，所以把 isCleartextTrafficPermitted 直接置 true。
+     * 装不上也不影响其它 hook。
      */
-    private static void hookCleartextLoopback() {
+    private static void hookCleartext() {
         if (cleartextHooked) {
             return;
         }
@@ -140,22 +139,12 @@ public class XposedEntry implements IXposedHookLoadPackage {
             XposedBridge.hookAllMethods(c, "isCleartextTrafficPermitted", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    if (param.args == null || param.args.length == 0) {
-                        return;
-                    }
-                    Object a = param.args[0];
-                    if (!(a instanceof String)) {
-                        return;
-                    }
-                    String h = ((String) a).trim().toLowerCase(Locale.ROOT);
-                    if ("127.0.0.1".equals(h) || "localhost".equals(h) || "::1".equals(h)) {
-                        param.setResult(Boolean.TRUE);
-                    }
+                    param.setResult(Boolean.TRUE);
                 }
             });
             cleartextHooked = true;
         } catch (Throwable t) {
-            HookLog.e("cleartext loopback hook failed", t);
+            HookLog.e("cleartext hook failed", t);
         }
     }
 

@@ -3,11 +3,9 @@ package com.xiaobai.quiz;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
-import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -39,7 +37,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,7 +51,7 @@ import java.util.regex.Pattern;
  *           → 组 prompt（选择 / 填空 / 简答 / 视觉）
  *           → ApiClient.askWithFallback（主 → 备用 → DeepSeek）
  *           → applyAnswer（选择题点击三路径 / 填空题 FILL_JS / 原生 setText）
- *           → finishAnswer（落记录 + afterConfirmedAnswer）
+ *           → finishAnswer（+ afterConfirmedAnswer）
  *           → autoNext 时 NEXT_JS 找「下一题」并点
  *
  * 所有可调数字都是本类顶部的具名常量（README 有对照表）。
@@ -93,8 +90,6 @@ public final class AutoAnswer {
     public static final long EXTRACT_TIMEOUT_MS = 4000L;
     /** 拿到题后先等一下再请求模型（毫秒），让页面稳定。 */
     public static final long API_SETTLE_DELAY_MS = 1000L;
-    /** 本地题库命中后，落答案前的短暂等待（毫秒），让页面稳定。 */
-    public static final long BANK_APPLY_DELAY_MS = 200L;
     /** 等配置服务 / 配置广播的超时（毫秒）。 */
     public static final long CONFIG_WAIT_MS = 3500L;
     /** 两个相邻选项点击之间的间隔（毫秒）。 */
@@ -131,15 +126,6 @@ public final class AutoAnswer {
             return t;
         }
     });
-    /** 题库写入池：provider insert 会拉起模块 App 的进程，单独一个线程，绝不占答题主线程。 */
-    private static final ExecutorService BANK_WRITE = Executors.newSingleThreadExecutor(new ThreadFactory() {
-        public Thread newThread(Runnable r) {
-            Thread t = new Thread(r, "xiaobai-bank-write");
-            t.setDaemon(true);
-            return t;
-        }
-    });
-
     /** 悬浮岛看门狗：单线程定时读最新配置。 */
     private static final ScheduledExecutorService ISLAND_WATCH = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
         public Thread newThread(Runnable r) {
@@ -614,34 +600,15 @@ public final class AutoAnswer {
                         ? "" : " materialFrom=" + target.materialFrom));
         NET.execute(new Runnable() {
             public void run() {
-                // 先查本地题库：命中就直接走落答案那套（不请求模型）；没命中再问 LLM
-                if (tryBankAnswer(activity, fromContinuous, target)) {
-                    return;
-                }
-                // 题库都没命中 → 只有在题库列表里勾选了「AI 模型作答」才请求模型；
-                // 取消勾选时这里直接跳过该题（不点、不填、不计已答），不发任何模型请求。
-                final Context aiCtx = appContext != null ? appContext : activity;
-                if (!BankClient.aiEnabled(aiCtx)) {
-                    HookLog.i("AI 已禁用，跳过 id=" + target.id
-                            + " title=" + ApiClient.abbreviate(target.title, 40));
-                    MAIN.post(new Runnable() {
-                        public void run() {
-                            busy = false;
-                            DynamicIsland.endPersistent();
-                            skipQuestion(activity, fromContinuous, target, "AI 模型作答已禁用");
-                        }
-                    });
-                    return;
-                }
-                HookLog.i("AI 作答（已启用） id=" + target.id);
+                HookLog.i("AI 作答 id=" + target.id);
                 if (!hasApi) {
                     MAIN.post(new Runnable() {
                         public void run() {
                             busy = false;
                             DynamicIsland.endPersistent();
                             fail(activity, fromContinuous,
-                                    "题库（本地 / 在线）都没命中，且还没配置模型：请先在小白面板里填好模型 / "
-                                            + "Key / 接口地址，并点「测试连接」通过");
+                                    "还没配置模型：请先在小白面板里填好模型 / Key / 接口地址，"
+                                            + "并点「测试连接」通过");
                         }
                     });
                     return;
@@ -649,120 +616,6 @@ public final class AutoAnswer {
                 askAndApply(activity, cfg, fromContinuous, questions, target, prompt);
             }
         });
-    }
-
-    // ==================== 本地题库 ====================
-
-    /** 题库查询次数（日志里的 seq=N，从 1 递增）。 */
-    private static final AtomicInteger BANK_SEQ = new AtomicInteger(0);
-
-    /**
-     * 查本地题库，命中就直接落答案。
-     *   命中 → 日志「题库命中 seq=N level=exact bank=xxx」，并用 ApiClient.ok 的结果走 onAnswer
-     *          （点击 / 填空 / 多选取消 / 记录 / 下一题 全部复用原来那条链路，不请求模型）；
-     *   没命中 / 题库不可用 / 任何异常 → 返回 false，调用方继续走 LLM。
-     * 该方法在 NET 线程上跑，任何异常都在这里吞掉，绝不打断正常答题。
-     */
-    private static boolean tryBankAnswer(final Activity activity, final boolean fromContinuous,
-                                         final Question q) {
-        try {
-            if (q == null || q.title == null || q.title.trim().isEmpty()) {
-                return false;
-            }
-            final Context ctx = appContext != null ? appContext : activity;
-            if (ctx == null) {
-                return false;
-            }
-            List<String> optionTexts = new ArrayList<String>();
-            for (int i = 0; i < q.options.size(); i++) {
-                Question.Option o = q.options.get(i);
-                optionTexts.add(o == null || o.text == null ? "" : o.text);
-            }
-            BankIndex.Match hit = BankClient.lookup(ctx, q.title, optionTexts);
-            if (hit == null || hit.answer == null || hit.answer.trim().isEmpty()) {
-                HookLog.i("题库未命中 title=" + ApiClient.abbreviate(q.title, 60));
-                // ① 本地题库没命中 → ② 在线题库源（OCS）：按保存顺序逐条 HTTP 查，第一条命中的就用
-                hit = queryOnlineSources(ctx, q, optionTexts);
-                if (hit == null) {
-                    return false;
-                }
-            }
-            final int seq = BANK_SEQ.incrementAndGet();
-            HookLog.i("题库命中 seq=" + seq + " level=" + hit.level + " bank=" + hit.bank
-                    + " score=" + twoDigits(hit.score)
-                    + " answer=" + ApiClient.abbreviate(hit.answer, 60));
-            sleepQuietly(BANK_APPLY_DELAY_MS);
-            // 来源小字：本地库要写出库名 / 命中级别 / 分数；在线源（hit.level == ocs）写源名
-            final String sourceText = "ocs".equals(hit.level)
-                    ? "在线题库命中 · " + (hit.bank == null ? "" : hit.bank)
-                    : "本地题库命中 · " + hit.bank + " · 级别 " + hit.level
-                            + " · 分数 " + twoDigits(hit.score);
-            final ApiClient.Result r = ApiClient.ok(hit.answer, "bank:" + hit.bank + "/" + hit.level, sourceText);
-            MAIN.post(new Runnable() {
-                public void run() {
-                    onAnswer(activity, fromContinuous, q, r);
-                }
-            });
-            return true;
-        } catch (Throwable t) {
-            HookLog.e("题库查询失败，回退模型", t);
-            return false;
-        }
-    }
-
-    /** 选项文本拼成 OCS 占位符 ${options} 用的串：每行 "A. xxx"。 */
-    private static String optionsText(List<String> optionTexts) {
-        StringBuilder sb = new StringBuilder();
-        if (optionTexts != null) {
-            for (int i = 0; i < optionTexts.size(); i++) {
-                if (i > 0) {
-                    sb.append('\n');
-                }
-                sb.append((char) ('A' + i)).append(". ").append(optionTexts.get(i));
-            }
-        }
-        return sb.toString();
-    }
-
-    /**
-     * 查在线题库源（OCS）：按 sources 里保存的顺序逐条 HTTP 查，命中即返回，失败 / 超时 / 未命中就下一条。
-     * 单条超时 5s；任何一个源异常都不影响后面的源（OcsClient.query 自己吞掉异常返回 null）。
-     */
-    private static BankIndex.Match queryOnlineSources(Context ctx, Question q, List<String> optionTexts) {
-        try {
-            List<BankSource> ocs = BankClient.ocsSources(ctx);
-            if (ocs == null || ocs.isEmpty()) {
-                return null;
-            }
-            String opts = optionsText(optionTexts);
-            for (int i = 0; i < ocs.size(); i++) {
-                BankSource src = ocs.get(i);
-                if (src == null || !src.enabled || src.url == null || src.url.trim().isEmpty()) {
-                    continue;
-                }
-                long t0 = SystemClock.elapsedRealtime();
-                String got = OcsClient.query(src, q.title, q.type, opts);
-                long cost = SystemClock.elapsedRealtime() - t0;
-                if (got == null || got.trim().isEmpty()) {
-                    HookLog.i("在线题库未命中 name=" + src.name + " cost=" + cost + "ms");
-                    continue;
-                }
-                HookLog.i("在线题库命中 name=" + src.name + " cost=" + cost + "ms"
-                        + " answer=" + ApiClient.abbreviate(got, 60));
-                return new BankIndex.Match(got, "ocs", src.name, q.title, 1.0d);
-            }
-        } catch (Throwable t) {
-            HookLog.e("在线题库查询失败", t);
-        }
-        return null;
-    }
-
-    private static String twoDigits(double v) {
-        try {
-            return String.valueOf(Math.round(v * 100.0d) / 100.0d);
-        } catch (Throwable t) {
-            return "?";
-        }
     }
 
     // ==================== 抓题 ====================
@@ -1398,8 +1251,6 @@ public final class AutoAnswer {
         }
         HookLog.i("api ok: " + ApiClient.abbreviate(r.answer, 120));
         final String answer = r.answer == null ? "" : r.answer.trim();
-        // 来源描述（AI 线路 / 本地题库命中 / 在线题库命中），跟着这道题记进答题日志
-        final String recordSource = r.source;
         if (q.isFill()) {
             int blanks = q.blanks <= 0 ? 1 : q.blanks;
             final List<String> answers = q.isEssay() ? parseEssayAnswer(answer)
@@ -1412,12 +1263,10 @@ public final class AutoAnswer {
                 return;
             }
             if (q.selected && sameFillAnswers(q, answers)) {
-                finishAnswer(activity, fromContinuous, q, "已检查：答案正确",
-                        q.isEssay() ? "简答" : "填空", joinFillAnswers(answers), recordSource);
+                finishAnswer(activity, fromContinuous, q, "已检查：答案正确");
                 return;
             }
             final boolean wasSelected = q.selected;
-            final String recordType = q.isEssay() ? "简答" : "填空";
             fillQuestion(q, answers, new ActionCallback() {
                 public void onResult(boolean ok, String detail) {
                     if (!ok) {
@@ -1431,8 +1280,7 @@ public final class AutoAnswer {
                     q.values.clear();
                     q.values.addAll(answers);
                     finishAnswer(activity, fromContinuous, q,
-                            (wasSelected ? "已检查并修正为 " : "已自动填写 ") + joinFillAnswers(answers),
-                            recordType, joinFillAnswers(answers), recordSource);
+                            (wasSelected ? "已检查并修正为 " : "已自动填写 ") + joinFillAnswers(answers));
                 }
             });
             return;
@@ -1448,8 +1296,7 @@ public final class AutoAnswer {
         }
         String selected = q.selectedLetters();
         if (!selected.isEmpty() && sameLetters(selected, letters)) {
-            finishAnswer(activity, fromContinuous, q, "已检查：选项正确",
-                    "选择", displayLetters(q, letters), recordSource);
+            finishAnswer(activity, fromContinuous, q, "已检查：选项正确");
             return;
         }
         final boolean wasSelected = !selected.isEmpty();
@@ -1467,8 +1314,7 @@ public final class AutoAnswer {
                     o.selected = letters.indexOf(o.letter.toUpperCase(Locale.ROOT)) >= 0;
                 }
                 finishAnswer(activity, fromContinuous, q,
-                        wasSelected ? "已检查并修正为 " + letters : "已自动选择 " + letters,
-                        "选择", displayLetters(q, letters), recordSource);
+                        wasSelected ? "已检查并修正为 " + letters : "已自动选择 " + letters);
             }
         };
         // 每次作答前先清掉不在本题目标里的旧选中（上一题 / 上一次残留的选区），
@@ -1657,8 +1503,7 @@ public final class AutoAnswer {
     // ==================== 收尾 / 记录 / 下一题 ====================
 
     private static void finishAnswer(final Activity activity, final boolean fromContinuous, final Question q,
-                                     final String toastText, final String recordType, final String recordAnswer,
-                                     final String recordSource) {
+                                     final String toastText) {
         busy = false;
         DynamicIsland.endPersistent();
         if (q.hash != null) {
@@ -1668,126 +1513,10 @@ public final class AutoAnswer {
             }
         }
         q.selected = true;
-        recordAnswer(activity, q, recordType, recordAnswer, recordSource);
         HookLog.i("finish: " + toastText);
         status(activity, "小白：已作答");
         if (fromContinuous) {
             afterConfirmedAnswer(activity, lastQuestions);
-        }
-    }
-
-    /**
-     * 记一条答题日志（所有作答成功路径都会走到这里：本地题库 / 在线题库源 / AI 线路）。
-     *   time  = 现在（AnswerLog.now 的 yyyy-MM-dd HH:mm:ss）
-     *   type  = 题干模型上的题型（单选 / 多选 / 判断 / 填空 / 简答），不依赖调用方传的旧标签
-     *   stem  = q.title（长材料题在 AnswerLog 里截到 1200 字）
-     *   answer= 最终点选 / 填入的内容
-     *   src   = 来源（AI 模型 · 主线路 / 本地题库命中 · xxx · 级别 exact / 在线题库命中 · xxx）
-     * 模块 App 侧 ConfigReceiver 收到后合并进 filesDir/answer_history.log，日志页读它显示。
-     */
-    private static void recordAnswer(Activity activity, Question q, String type, String answer,
-                                     final String source) {
-        final String line;
-        final Context app;
-        final String token;
-        try {
-            line = AnswerLog.formatRecord(typeOfQuestion(q, type), q.title, answer, source);
-            app = activity.getApplicationContext() == null
-                    ? activity : activity.getApplicationContext();
-            token = ConfigBridge.token(activity);
-        } catch (Throwable ignored) {
-            reportAutoSave(activity, q, type, answer);
-            return;
-        }
-        BANK_WRITE.execute(new Runnable() {
-            public void run() {
-                boolean sent = false;
-                // ① provider insert：模块 App 在后台也会被系统拉起，当场写进 answer_history.log
-                try {
-                    Uri u = Uri.parse("content://" + BankProvider.AUTHORITY + "/"
-                            + BankProvider.PATH_RECORD + "?" + BankProvider.PARAM_TOKEN + "="
-                            + Uri.encode(token == null ? "" : token));
-                    ContentValues cv = new ContentValues();
-                    cv.put(BankProvider.COL_RECORD_IN, line);
-                    sent = app.getContentResolver().insert(u, cv) != null;
-                } catch (Throwable ignored) {
-                }
-                if (sent) {
-                    return;
-                }
-                // ② 广播兜底（模块 App 回前台时落地）
-                try {
-                    Intent it = new Intent(ConfigBridge.ACTION_ANSWER_RECORD);
-                    it.setPackage(ConfigBridge.PACKAGE);
-                    it.setComponent(new ComponentName(ConfigBridge.PACKAGE, ConfigBridge.RECEIVER));
-                    it.putExtra(ConfigBridge.EXTRA_TOKEN, token);
-                    it.putExtra(ConfigBridge.EXTRA_ANSWER_RECORD, line);
-                    app.sendBroadcast(it);
-                } catch (Throwable ignored) {
-                }
-            }
-        });
-        // 答题自动入库：同一时刻再交一条「可入库的一道题」（模块 App 侧写进题库「自动收藏」）
-        reportAutoSave(activity, q, type, answer);
-    }
-
-    /**
-     * 把「已作答成功的一道题」发回模块 App：{stem, options[], answer, type}。
-     * 开关（autoSaveBank，默认开）由 BankClient 从模块 App 的 sources.json 读过来；
-     * 读不到题库配置时按「开」处理 —— 与 aiEnabled 一致的老行为约定。
-     */
-    private static void reportAutoSave(final Activity activity, Question q, String type, String answer) {
-        try {
-            if (activity == null || q == null) {
-                return;
-            }
-            if (!BankClient.autoSaveBank(activity)) {
-                return;
-            }
-            final String payload = BankAuto.payloadOf(q, type, answer);
-            if (payload.isEmpty()) {
-                return;
-            }
-            final Context app = activity.getApplicationContext() == null
-                    ? activity : activity.getApplicationContext();
-            final String token = ConfigBridge.token(activity);
-            BANK_WRITE.execute(new Runnable() {
-                public void run() {
-                    boolean ok = insertAutoSave(app, token, payload);
-                    if (ok) {
-                        return;
-                    }
-                    // provider 不可用（未发布 / 被禁 / 换机）→ 退回广播（模块 App 回前台时落地）
-                    try {
-                        Intent it = new Intent(ConfigBridge.ACTION_ANSWER_AUTOSAVE);
-                        it.setPackage(ConfigBridge.PACKAGE);
-                        it.setComponent(new ComponentName(ConfigBridge.PACKAGE, ConfigBridge.RECEIVER));
-                        it.putExtra(ConfigBridge.EXTRA_TOKEN, token);
-                        it.putExtra(ConfigBridge.EXTRA_ANSWER_QUESTION, payload);
-                        app.sendBroadcast(it);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            });
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /**
-     * 题库写入通道 ①：provider insert（content://com.xiaobai.quiz.bank/autosave?token=…，列名 json）。
-     * 系统会为这次调用直接把模块 App 的进程拉起来，所以 App 在后台也能当场写盘。
-     * @return true = 已经交出去了（含「重复跳过」），false = 通道不可用，调用方走广播兜底
-     */
-    private static boolean insertAutoSave(Context app, String token, String payload) {
-        try {
-            Uri u = Uri.parse("content://" + BankProvider.AUTHORITY + "/" + BankProvider.PATH_AUTOSAVE
-                    + "?" + BankProvider.PARAM_TOKEN + "=" + Uri.encode(token == null ? "" : token));
-            ContentValues cv = new ContentValues();
-            cv.put(BankProvider.COL_JSON_IN, payload);
-            Uri out = app.getContentResolver().insert(u, cv);
-            return out != null;
-        } catch (Throwable t) {
-            return false;
         }
     }
 
@@ -2101,30 +1830,6 @@ public final class AutoAnswer {
             }
         }
         return true;
-    }
-
-    /**
-     * 日志里的题型：以题干模型上的 type 为准（single/multi/judge/fill/essay），
-     * 模型拿不到时才退回调用方给的旧标签（"选择" / "填空" / "简答"）。
-     * AnswerLog.typeLabel 会把这两类都翻成界面上的 单选 / 多选 / 判断 / 填空 / 简答。
-     */
-    private static String typeOfQuestion(Question q, String fallback) {
-        if (q == null) {
-            return fallback == null ? "" : fallback;
-        }
-        if (q.isEssay()) {
-            return "essay";
-        }
-        if (q.isFill()) {
-            return "fill";
-        }
-        if (q.isJudge()) {
-            return "judge";
-        }
-        if (q.isMulti()) {
-            return "multi";
-        }
-        return "single";
     }
 
     private static String displayLetters(Question q, String letters) {

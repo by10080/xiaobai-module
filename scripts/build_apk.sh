@@ -4,10 +4,10 @@
 #
 # 用法：
 #   bash scripts/build_apk.sh
-#   ANDROID_JAR=/path/android.jar XPOSED_JAR=/path/api-82.jar R8_JAR=/path/r8.jar bash scripts/build_apk.sh
+#   ANDROID_JAR=/path/android.jar XPOSED_JAR=/path/api-82.jar R8_JAR=/path/r8.jar KS_PASS=<密码> bash scripts/build_apk.sh
 #
-# 产物：dist/xiaobai-${VERSION_NAME}.apk（默认 dist/xiaobai-1.9.apk）
-#   VERSION_NAME=1.9 bash scripts/build_apk.sh 可换输出名
+# 产物：dist/xiaobai-${VERSION_NAME}.apk（默认 dist/xiaobai-1.10.apk）
+#   VERSION_NAME=1.10 bash scripts/build_apk.sh 可换输出名
 
 # 允许用 `sh scripts/build_apk.sh` 调用：sh 可能是 dash，没有 pipefail，自动切到 bash 重跑自己
 if [ -z "${BASH_VERSION:-}" ] && command -v bash >/dev/null 2>&1; then
@@ -27,7 +27,7 @@ KS="${KS:-$PROJECT_DIR/keystore/xiaobai.jks}"   # 放 build/ 之外，避免 rm 
 KS_ALIAS="${KS_ALIAS:-xiaobai}"
 KS_PASS="${KS_PASS:?请先 export KS_PASS=<你的keystore密码>}"
 JDK_DNAME="${JDK_DNAME:-CN=Xiaobai}"
-VERSION_NAME="${VERSION_NAME:-1.9}"
+VERSION_NAME="${VERSION_NAME:-1.10}"
 OUT_APK_NAME="${OUT_APK_NAME:-xiaobai-$VERSION_NAME.apk}"
 
 # Termux 工具链默认位置（存在就加进 PATH）

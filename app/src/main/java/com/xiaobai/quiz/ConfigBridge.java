@@ -25,17 +25,11 @@ public final class ConfigBridge {
 
     public static final String ACTION_GET_CONFIG = "com.xiaobai.quiz.ACTION_GET_CONFIG";
     public static final String ACTION_SET_ISLAND = "com.xiaobai.quiz.ACTION_SET_ISLAND";
-    public static final String ACTION_ANSWER_RECORD = "com.xiaobai.quiz.ACTION_ANSWER_RECORD";
-    /** 作答成功后把「可入库的一道题」发回模块 App（自动收藏）：extra 是一段 {stem,options,answer,type} JSON。 */
-    public static final String ACTION_ANSWER_AUTOSAVE = "com.xiaobai.quiz.ACTION_ANSWER_AUTOSAVE";
     public static final String ACTION_HOOK_ACTIVE = "com.xiaobai.quiz.ACTION_HOOK_ACTIVE";
 
     public static final String EXTRA_TOKEN = "token";
     public static final String EXTRA_CONFIG = "config";
     public static final String EXTRA_SHOW_ISLAND = "show_island";
-    public static final String EXTRA_ANSWER_RECORD = "answer_record";
-    /** ACTION_ANSWER_AUTOSAVE 的载荷：{"stem":..,"options":["A. xx",..],"answer":"A","type":"single"}。 */
-    public static final String EXTRA_ANSWER_QUESTION = "answer_question";
 
     public static final int WHAT_GET_CONFIG = 1;
 
