@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- ========== 1. 标题区 ========== -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            style="@style/XbPageTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/xb_tab_bank" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill_green"
+            android:paddingLeft="12dp"
+            android:paddingTop="6dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="6dp"
+            android:text="@string/xb_bank_badge"
+            android:textColor="@color/xb_green_text"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/XbSubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/xb_bank_subtitle" />
+
+    <!-- ========== 1.5 本地题库服务（127.0.0.1:32511） ========== -->
+    <LinearLayout
+        android:id="@+id/cardLocalOcs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_card_green"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_local_ocs_title" />
+
+        <TextView
+            android:id="@+id/tvLocalOcsStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/xb_local_ocs_off"
+            android:textColor="@color/xb_text_primary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Switch
+                android:id="@+id/swLocalOcs"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/xb_local_ocs_switch"
+                android:textColor="@color/xb_text_primary"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btnLocalOcsCopy"
+                style="@style/XbButtonGhost"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:text="@string/xb_local_ocs_copy" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvLocalOcsHint"
+            style="@style/XbBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/xb_local_ocs_hint"
+            android:textColor="@color/xb_text_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- ========== 2. 统计卡 ========== -->
+    <LinearLayout
+        android:id="@+id/cardBankSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_card_green"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_bank_summary_title" />
+
+        <TextView
+            android:id="@+id/tvBankSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/xb_bank_summary_empty"
+            android:textColor="@color/xb_text_primary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- ========== 3. 题库列表 ========== -->
+    <LinearLayout
+        android:id="@+id/bankList"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical" />
+
+    <!-- 空态引导 -->
+    <LinearLayout
+        android:id="@+id/bankEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_bank_empty_title" />
+
+        <TextView
+            android:id="@+id/tvBankEmpty"
+            style="@style/XbBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/xb_bank_empty_body"
+            android:textColor="@color/xb_text_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- ========== 4. 操作区 ========== -->
+    <LinearLayout
+        android:id="@+id/cardBankActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_bank_actions_title" />
+
+        <Switch
+            android:id="@+id/swBankAutoSave"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/xb_bank_autosave_switch"
+            android:textColor="@color/xb_text_primary"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnBankImport"
+                style="@style/XbButtonPrimary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:text="@string/xb_bank_btn_import" />
+
+            <Space
+                android:layout_width="10dp"
+                android:layout_height="match_parent" />
+
+            <Button
+                android:id="@+id/btnBankNew"
+                style="@style/XbButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:text="@string/xb_bank_btn_new" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnBankDir"
+                style="@style/XbButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:text="@string/xb_bank_btn_dir" />
+
+            <Space
+                android:layout_width="10dp"
+                android:layout_height="match_parent" />
+
+            <Button
+                android:id="@+id/btnBankExport"
+                style="@style/XbButtonGhost"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:text="@string/xb_bank_btn_export" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnBankHistory"
+            style="@style/XbButtonSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/xb_bank_btn_history" />
+
+        <Button
+            android:id="@+id/btnBankClear"
+            style="@style/XbButtonGhost"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/xb_bank_btn_clear" />
+
+        <Button
+            android:id="@+id/btnBankOcs"
+            style="@style/XbButtonSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/xb_bank_btn_ocs" />
+    </LinearLayout>
+
+    <!-- ========== 5. 说明卡 ========== -->
+    <LinearLayout
+        android:id="@+id/cardBankHelp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_bank_help_title" />
+
+        <TextView
+            style="@style/XbBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/xb_bank_help_formats"
+            android:textColor="@color/xb_text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvBankHelpMatch"
+            style="@style/XbBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/xb_bank_help_match"
+            android:textColor="@color/xb_text_secondary"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

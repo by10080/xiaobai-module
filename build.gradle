@@ -1,0 +1,22 @@
+// 根 build.gradle：只负责给 :app 提供 Android Gradle Plugin
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:7.4.2'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://api.xposed.info/' }   // Xposed API 82
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.buildDir
+}

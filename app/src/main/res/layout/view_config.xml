@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- ========== 悬浮岛（显眼位置，开关立即生效） ========== -->
+    <LinearLayout
+        android:id="@+id/cardIsland"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_card_island" />
+
+        <CheckBox
+            android:id="@+id/cbIsland"
+            style="@style/XbCheck"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_check_island" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_hint_island" />
+    </LinearLayout>
+
+    <!-- ========== 主线路 ========== -->
+    <LinearLayout
+        android:id="@+id/cardPrimary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_card_primary" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_api_url" />
+
+        <EditText
+            android:id="@+id/etApiUrl"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_api_url"
+            android:inputType="textUri" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_api_key" />
+
+        <EditText
+            android:id="@+id/etApiKey"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_api_key"
+            android:inputType="textPassword" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_model" />
+
+        <EditText
+            android:id="@+id/etModel"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_model"
+            android:inputType="text" />
+    </LinearLayout>
+
+    <!-- ========== 备用线路 ========== -->
+    <LinearLayout
+        android:id="@+id/cardBackup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_card_backup" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_api_url" />
+
+        <EditText
+            android:id="@+id/etBackupUrl"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_backup_url"
+            android:inputType="textUri" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_api_key" />
+
+        <EditText
+            android:id="@+id/etBackupKey"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_backup_key"
+            android:inputType="textPassword" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_model" />
+
+        <EditText
+            android:id="@+id/etBackupModel"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_backup_model"
+            android:inputType="text" />
+    </LinearLayout>
+
+    <!-- ========== DeepSeek 线路 ========== -->
+    <LinearLayout
+        android:id="@+id/cardDeepseek"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_card_deepseek" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_deepseek_key" />
+
+        <EditText
+            android:id="@+id/etDeepseekKey"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_deepseek_key"
+            android:inputType="textPassword" />
+    </LinearLayout>
+
+    <!-- ========== 系统提示词 ========== -->
+    <LinearLayout
+        android:id="@+id/cardPrompt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_card_prompt" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_prompt" />
+
+        <EditText
+            android:id="@+id/etPrompt"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:hint="@string/xb_hint_prompt"
+            android:inputType="textMultiLine"
+            android:minLines="5" />
+    </LinearLayout>
+
+    <!-- ========== 运行参数 ========== -->
+    <LinearLayout
+        android:id="@+id/cardRuntime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_card_runtime" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_target" />
+
+        <EditText
+            android:id="@+id/etTarget"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_target"
+            android:inputType="text" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_interval" />
+
+        <EditText
+            android:id="@+id/etInterval"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="2200"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_timeout" />
+
+        <EditText
+            android:id="@+id/etTimeout"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="30"
+            android:inputType="number" />
+
+        <TextView
+            style="@style/XbFieldLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_label_response_path" />
+
+        <EditText
+            android:id="@+id/etResponsePath"
+            style="@style/XbInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/xb_hint_response_path"
+            android:inputType="text" />
+
+        <CheckBox
+            android:id="@+id/cbAutoNext"
+            style="@style/XbCheck"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="@string/xb_check_auto_next" />
+
+        <CheckBox
+            android:id="@+id/cbVision"
+            style="@style/XbCheck"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_check_vision" />
+    </LinearLayout>
+
+    <!-- ========== 操作 ========== -->
+    <LinearLayout
+        android:id="@+id/cardActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnSave"
+                style="@style/XbButtonPrimary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:text="@string/xb_btn_save" />
+
+            <Space
+                android:layout_width="10dp"
+                android:layout_height="match_parent" />
+
+            <Button
+                android:id="@+id/btnTest"
+                style="@style/XbButtonSecondary"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:text="@string/xb_btn_test" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnHistory"
+            style="@style/XbButtonGhost"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/xb_btn_history" />
+
+        <TextView
+            android:id="@+id/tvTestResult"
+            style="@style/XbBody"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- ========== 当前状态 ========== -->
+    <LinearLayout
+        android:id="@+id/cardStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/XbCardHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/xb_card_status" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            style="@style/XbCardSub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="2dp"
+            android:textSize="12sp" />
+    </LinearLayout>
+</LinearLayout>

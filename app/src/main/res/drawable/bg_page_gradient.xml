@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <!-- 浅蓝（顶）→ 淡紫（中）→ 浅桃（底）；换配色改 colors.xml 的三个 xb_gradient_* -->
+    <gradient
+        android:angle="270"
+        android:type="linear"
+        android:startColor="@color/xb_gradient_top"
+        android:centerColor="@color/xb_gradient_mid"
+        android:endColor="@color/xb_gradient_bottom" />
+</shape>
